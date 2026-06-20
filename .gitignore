@@ -1,0 +1,21 @@
+# Secrets / local config — keep these out of source control.
+.env
+.env.*
+!.env.example
+
+# Local file storage (dev)
+/storage/
+
+# Build artifacts
+/bin/
+*.exe
+*.out
+
+# Go test / coverage
+*.test
+coverage.out
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/

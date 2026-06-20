@@ -1,0 +1,48 @@
+# Local development services for Ledgerly.
+#
+# Compose automatically reads the `.env` file in this directory, so the
+# ${VARS} below resolve to the SAME values your Go app uses — one source of
+# truth, nothing to keep in sync.
+#
+#   docker compose up -d      # start Postgres in the background
+#   docker compose logs -f db # watch logs
+#   docker compose down       # stop (keeps data)
+#   docker compose down -v    # stop AND wipe the database volume (fresh start)
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: ledgerly-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    ports:
+      # host:container — your Go app connects to localhost:${DB_PORT}
+      - "${DB_PORT}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # *.sql / *.sh here run automatically, in filename order, ONLY when the
+      # data volume is first created (i.e. a fresh `up` after `down -v`).
+      # They do NOT re-run while pgdata already exists.
+      - ./databases/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Optional web UI to inspect the database at http://localhost:8081
+  # (server: db, user/password/db from your .env). Remove if you don't want it.
+  adminer:
+    image: adminer:latest
+    container_name: ledgerly-adminer
+    restart: unless-stopped
+    ports:
+      - "8081:8080"
+    depends_on:
+      - db
+
+volumes:
+  pgdata:
